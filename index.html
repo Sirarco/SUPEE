@@ -20,7 +20,7 @@
         <h2>Monitoreo en Vivo</h2>
         <p>Conectar al Ejecutivo 01</p>
         <button id="connectBtn">Escuchar Ahora</button>
-        <div id="status">Estado: Listo para conectar</div>
+        <div id="status">Estado: Iniciando...</div>
         
         <video id="remoteMedia" autoplay></video>
     </div>
@@ -32,14 +32,38 @@
         const statusEl = document.getElementById('status');
         const remoteMedia = document.getElementById('remoteMedia');
 
+        let isReady = false;
+
+        // Asegurarnos de que estamos conectados al servidor antes de hacer clic
+        peer.on('open', (id) => {
+            isReady = true;
+            statusEl.innerText = "Estado: Listo para conectar al ejecutivo.";
+        });
+
         connectBtn.addEventListener('click', () => {
-            statusEl.innerText = "Estado: Conectando al ejecutivo...";
+            if (!isReady) {
+                statusEl.innerText = "Aún conectando al servidor. Espera un segundo...";
+                return;
+            }
+            statusEl.innerText = "Estado: Avisando al ejecutivo...";
             
-            // Llamamos al ID fijo que definimos en el HTML del ejecutivo
-            const call = peer.call('ejecutivo_01');
+            // Abrimos conexión de datos simple (sin audio) para pedir el flujo
+            const conn = peer.connect('ejecutivo_01');
+            
+            conn.on('open', () => {
+                conn.send('START_AUDIO'); // Enviamos el "Ping"
+            });
+        });
+
+        // LÓGICA: Cuando el ejecutivo nos llame de vuelta con el audio
+        peer.on('call', (call) => {
+            call.answer(); // Respondemos sin enviar nuestro propio stream
             
             call.on('stream', (remoteStream) => {
                 remoteMedia.srcObject = remoteStream;
+                // Forzamos el play por políticas de navegadores modernos
+                remoteMedia.play().catch(e => console.error("Autoplay bloqueado:", e));
+                
                 statusEl.innerText = "Estado: Conectado. Escuchando audio 🟢";
                 connectBtn.innerText = "Conectado";
                 connectBtn.style.background = "#27ae60";
@@ -47,7 +71,7 @@
 
             call.on('error', (err) => {
                 console.error(err);
-                statusEl.innerText = "Error: No se pudo conectar. ¿El ejecutivo inició transmisión?";
+                statusEl.innerText = "Error al recibir audio.";
             });
         });
     </script>
