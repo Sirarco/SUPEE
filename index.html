@@ -48,7 +48,7 @@
             statusEl.innerText = "Estado: Avisando al ejecutivo...";
             
             // Abrimos conexión de datos simple (sin audio) para pedir el flujo
-            const conn = peer.connect('ejecutivo_01');
+            const conn = peer.connect('hlfespex00123');
             
             conn.on('open', () => {
                 conn.send('START_AUDIO'); // Enviamos el "Ping"
@@ -77,3 +77,4 @@
     </script>
 </body>
 </html>
+
